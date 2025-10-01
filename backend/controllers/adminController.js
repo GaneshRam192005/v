@@ -185,6 +185,78 @@ export const getReviewers = (req, res) => {
   });
 };
 
+// Helper function to assign reviewer without req/res
+export const assignReviewerDirect = async (paperId, reviewerId) => {
+  return new Promise((resolve, reject) => {
+    if (!paperId || !reviewerId) {
+      return reject(new Error('paperId and reviewerId are required'));
+    }
+
+    try {
+      // Check if assignment already exists
+      const checkQuery = 'SELECT id FROM paper_assignments WHERE paperId = ? AND reviewerId = ?';
+      db.query(checkQuery, [paperId, reviewerId], async (err, results) => {
+        if (err) {
+          console.error('DB error:', err);
+          return reject(err);
+        }
+
+        if (results.length > 0) {
+          return reject(new Error('Reviewer already assigned to this paper'));
+        }
+
+        // Get reviewer and paper details for email
+        const getDetailsQuery = `
+          SELECT u.name as reviewerName, u.email as reviewerEmail, r.paperTitle
+          FROM users u
+          JOIN registrations r ON r.id = ?
+          WHERE u.id = ?
+        `;
+
+        db.query(getDetailsQuery, [paperId, reviewerId], async (err, details) => {
+          if (err) {
+            console.error('DB error fetching details:', err);
+            return reject(err);
+          }
+
+          if (details.length === 0) {
+            return reject(new Error('Reviewer or paper not found'));
+          }
+
+          const { reviewerName, reviewerEmail, paperTitle } = details[0];
+
+          // Insert assignment
+          const insertQuery = 'INSERT INTO paper_assignments (paperId, reviewerId) VALUES (?, ?)';
+          db.query(insertQuery, [paperId, reviewerId], async (err, result) => {
+            if (err) {
+              console.error('DB insert error:', err);
+              return reject(err);
+            }
+
+            // Send email notification to reviewer (don't fail assignment if email fails)
+            try {
+              await sendReviewerAssignmentEmail(reviewerEmail, reviewerName, paperTitle, paperId);
+              console.log(`Assignment notification sent to reviewer: ${reviewerEmail}`);
+            } catch (emailError) {
+              console.error('Failed to send assignment notification email:', emailError.message);
+              // Continue without failing
+            }
+
+            resolve({
+              message: 'Reviewer assigned successfully',
+              assignmentId: result.insertId,
+              emailSent: true
+            });
+          });
+        });
+      });
+    } catch (error) {
+      console.error('Assign reviewer error:', error);
+      reject(error);
+    }
+  });
+};
+
 export const assignReviewer = async (req, res) => {
   if (req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Access denied. Admin only.' });
@@ -192,71 +264,18 @@ export const assignReviewer = async (req, res) => {
 
   const { paperId, reviewerId } = req.body;
 
-  if (!paperId || !reviewerId) {
-    return res.status(400).json({ error: 'paperId and reviewerId are required' });
-  }
-
   try {
-    // Check if assignment already exists
-    const checkQuery = 'SELECT id FROM paper_assignments WHERE paperId = ? AND reviewerId = ?';
-    db.query(checkQuery, [paperId, reviewerId], async (err, results) => {
-      if (err) {
-        console.error('DB error:', err);
-        return res.status(500).json({ error: 'Database error' });
-      }
-
-      if (results.length > 0) {
-        return res.status(400).json({ error: 'Reviewer already assigned to this paper' });
-      }
-
-      // Get reviewer and paper details for email
-      const getDetailsQuery = `
-        SELECT u.name as reviewerName, u.email as reviewerEmail, r.paperTitle
-        FROM users u
-        JOIN registrations r ON r.id = ?
-        WHERE u.id = ?
-      `;
-
-      db.query(getDetailsQuery, [paperId, reviewerId], async (err, details) => {
-        if (err) {
-          console.error('DB error fetching details:', err);
-          return res.status(500).json({ error: 'Database error' });
-        }
-
-        if (details.length === 0) {
-          return res.status(404).json({ error: 'Reviewer or paper not found' });
-        }
-
-        const { reviewerName, reviewerEmail, paperTitle } = details[0];
-
-        // Insert assignment
-        const insertQuery = 'INSERT INTO paper_assignments (paperId, reviewerId) VALUES (?, ?)';
-        db.query(insertQuery, [paperId, reviewerId], async (err, result) => {
-          if (err) {
-            console.error('DB insert error:', err);
-            return res.status(500).json({ error: 'Database error' });
-          }
-
-          // Send email notification to reviewer (don't fail assignment if email fails)
-          try {
-            await sendReviewerAssignmentEmail(reviewerEmail, reviewerName, paperTitle, paperId);
-            console.log(`Assignment notification sent to reviewer: ${reviewerEmail}`);
-          } catch (emailError) {
-            console.error('Failed to send assignment notification email:', emailError.message);
-            // Continue with successful response even if email fails
-          }
-
-          return res.status(201).json({
-            message: 'Reviewer assigned successfully',
-            assignmentId: result.insertId,
-            emailSent: true
-          });
-        });
-      });
-    });
+    const result = await assignReviewerDirect(paperId, reviewerId);
+    return res.status(201).json(result);
   } catch (error) {
     console.error('Assign reviewer error:', error);
-    res.status(500).json({ error: 'Server error' });
+    if (error.message === 'Reviewer already assigned to this paper') {
+      return res.status(400).json({ error: error.message });
+    }
+    if (error.message === 'Reviewer or paper not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    return res.status(500).json({ error: 'Server error' });
   }
 };
 
@@ -426,7 +445,7 @@ export const updatePaperStatus = (req, res) => {
     return res.status(400).json({ error: 'Paper ID and status are required' });
   }
 
-  if (!['under_review', 'accepted', 'rejected', 'published'].includes(status)) {
+  if (!['under_review', 'accepted', 'rejected', 'accepted_with_minor_revision', 'accepted_with_major_revision', 'published'].includes(status)) {
     return res.status(400).json({ error: 'Invalid status' });
   }
 
@@ -463,6 +482,10 @@ export const updatePaperStatus = (req, res) => {
         let updateStatus = null;
         if (status === 'accepted') {
           updateStatus = 'accepted';
+        } else if (status === 'accepted_with_minor_revision') {
+          updateStatus = 'accepted_with_minor_revision';
+        } else if (status === 'accepted_with_major_revision') {
+          updateStatus = 'accepted_with_major_revision';
         } else if (status === 'rejected') {
           updateStatus = 'rejected';
         } else if (status === 'published') {

@@ -1,10 +1,11 @@
 import { saveRegistration } from "../services/registrationService.js";
 import { sendApplyConfirmationEmail } from "../services/emailServices.js";
 import { db } from "../config/db.js";
+import { assignReviewerDirect } from "./adminController.js";
 
 export const registerPaper = async (req, res) => {
   const userId = req.user.id;
-  const { paperTitle, authors, tracks, country, state, city } = req.body;
+  const { paperTitle, authors, tracks, country, state, city, assignedReviewerName } = req.body;
   const authorsArr = JSON.parse(authors);
 
   if (!req.file) {
@@ -39,23 +40,48 @@ export const registerPaper = async (req, res) => {
             return res.status(500).json({ error: "Database error" });
           }
 
+          const paperId = result.insertId;
+
+          // Assign reviewer if assignedReviewerName is provided
+          if (assignedReviewerName) {
+            try {
+              // Find reviewerId by name
+              const reviewerSql = "SELECT id FROM reviewers WHERE name = ?";
+              db.query(reviewerSql, [assignedReviewerName], async (reviewerErr, reviewerResults) => {
+                if (reviewerErr) {
+                  console.error("Error finding reviewer:", reviewerErr);
+                  // Continue without failing registration
+                } else if (reviewerResults.length > 0) {
+                  const reviewerId = reviewerResults[0].id;
+                  // Assign reviewer
+                  await assignReviewerDirect(paperId, reviewerId);
+                } else {
+                  console.error("Reviewer not found:", assignedReviewerName);
+                }
+              });
+            } catch (assignErr) {
+              console.error("Error assigning reviewer:", assignErr);
+              // Continue without failing registration
+            }
+          }
+
           try {
             // Send email to all authors
             await Promise.all(
               authorsArr.map(author =>
-                sendApplyConfirmationEmail(author.email, author.name, userId, result.insertId, paperTitle, authorsArr)
+                sendApplyConfirmationEmail(author.email, author.name, userId, paperId, paperTitle, authorsArr)
               )
             );
             res.status(200).json({
               message: "Registration successful",
-              id: result.insertId
+              id: paperId
             });
           } catch (emailError) {
             console.error("Email error:", emailError);
             // Don't fail the registration if email fails - just log it
             res.status(200).json({
               message: "Registration successful but email notification failed",
-              id: result.insertId,
+              id: paperId,
               emailError: emailError.message
             });
           }

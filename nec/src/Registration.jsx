@@ -11,10 +11,17 @@ import Footer from './Footer';
 import { AuthContext } from './AuthContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import { useLocation } from 'react-router-dom';
+
 export const Registration = () => {
   const { user, login } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
+
+  // Get assignedReviewerName or assignedReviewerId from navigation state
+  const assignedReviewerName = location.state?.assignedReviewerName || null;
+  // You can also pass assignedReviewerId if available, here we use assignedReviewerName for now
 
   useEffect(() => {
     // Check if token is present in URL (from Google OAuth)
@@ -40,6 +47,7 @@ export const Registration = () => {
   country: "",
   state: "",
   city: "",
+  assignedReviewerName: assignedReviewerName, // store assignedReviewerName in formData
 });
 
 
@@ -309,6 +317,7 @@ export const Registration = () => {
     Object.entries(formData).forEach(([key, value]) => {
       if (key === "abstract" && value) form.append("abstract", value);
       else if (key === "authors") form.append("authors", JSON.stringify(value));
+      else if (key === "assignedReviewerName" && value) form.append("assignedReviewerName", value);
       else form.append(key, value);
     });
 

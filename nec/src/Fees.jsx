@@ -26,6 +26,111 @@ const RegistrationTable = () => {
       {/* Animated Background Elements */}
            <Header/>
       <div className="max-w-7xl mx-auto py-5 relative z-10 px-4">
+        
+        {/* Paper Submission Guidelines Section */}
+        <div className="mt-8 sm:mt-12 md:mt-20 mb-8">
+          <div className="bg-white/95 rounded-3xl p-6 sm:p-8 md:p-10 shadow-2xl border border-sky-200/50 relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-sky-400/5 via-purple-400/5 to-emerald-400/5"></div>
+            
+            <div className="relative z-10">
+              {/* Header */}
+              <div className="text-center mb-8">
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold bg-gradient-to-r from-sky-600 to-purple-600 bg-clip-text text-transparent mb-4">
+                  Paper Submission Guidelines
+                </h2>
+                <div className="flex justify-center mb-4">
+                  <div className="w-20 sm:w-32 h-2 bg-gradient-to-r from-sky-400 via-purple-400 to-sky-600 rounded-full shadow-lg"></div>
+                </div>
+              </div>
+
+              {/* Guidelines Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                {/* Paper Format Section */}
+                <div className="bg-gradient-to-br from-sky-50 to-white rounded-2xl p-6 border-2 border-sky-200/70 hover:shadow-xl transition-all duration-300">
+                  <div className="flex items-center space-x-3 mb-4">
+                    <div className="w-10 h-10 bg-gradient-to-br from-sky-400 to-sky-600 rounded-xl flex items-center justify-center shadow-lg">
+                      <span className="text-white text-xl">📄</span>
+                    </div>
+                    <h3 className="text-xl font-bold text-sky-800">Paper Format</h3>
+                  </div>
+                  <ul className="space-y-3 text-sky-700">
+                    <li className="flex items-start space-x-3">
+                      <span className="text-emerald-500 font-bold mt-1">•</span>
+                      <span><strong>Language:</strong> Papers should be written in English</span>
+                    </li>
+                    <li className="flex items-start space-x-3">
+                      <span className="text-emerald-500 font-bold mt-1">•</span>
+                      <span><strong>Format:</strong> Use the conference template (link for paper format)</span>
+                    </li>
+                    <li className="flex items-start space-x-3">
+                      <span className="text-emerald-500 font-bold mt-1">•</span>
+                      <span><strong>Length:</strong> Minimum 10 pages (one column format) including figures, tables, and references</span>
+                    </li>
+                    <li className="flex items-start space-x-3">
+                      <span className="text-emerald-500 font-bold mt-1">•</span>
+                      <span><strong>File Format:</strong> Submit in PDF format</span>
+                    </li>
+                    <li className="flex items-start space-x-3">
+                      <span className="text-emerald-500 font-bold mt-1">•</span>
+                      <span><strong>Submission:</strong> Use the conference's online submission system</span>
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Paper Requirements Section */}
+                <div className="bg-gradient-to-br from-purple-50 to-white rounded-2xl p-6 border-2 border-purple-200/70 hover:shadow-xl transition-all duration-300">
+                  <div className="flex items-center space-x-3 mb-4">
+                    <div className="w-10 h-10 bg-gradient-to-br from-purple-400 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                      <span className="text-white text-xl">✓</span>
+                    </div>
+                    <h3 className="text-xl font-bold text-purple-800">Paper Requirements</h3>
+                  </div>
+                  <ul className="space-y-3 text-purple-700">
+                    <li className="flex items-start space-x-3">
+                      <span className="text-emerald-500 font-bold mt-1">•</span>
+                      <span><strong>Originality:</strong> Must be original, not previously published or submitted elsewhere</span>
+                    </li>
+                    <li className="flex items-start space-x-3">
+                      <span className="text-emerald-500 font-bold mt-1">•</span>
+                      <span><strong>Content:</strong> Must be relevant to the conference theme and topics</span>
+                    </li>
+                    <li className="flex items-start space-x-3">
+                      <span className="text-emerald-500 font-bold mt-1">•</span>
+                      <span><strong>Technical Quality:</strong> Should demonstrate technical soundness, clarity, and coherence</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Review Process Section */}
+              <div className="bg-gradient-to-br from-emerald-50 to-white rounded-2xl p-6 border-2 border-emerald-200/70 hover:shadow-xl transition-all duration-300">
+                <div className="flex items-center space-x-3 mb-4">
+                  <div className="w-10 h-10 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg">
+                    <span className="text-white text-xl">🔍</span>
+                  </div>
+                  <h3 className="text-xl font-bold text-emerald-800">Review Process</h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-emerald-700">
+                  <div className="flex items-start space-x-3">
+                    <span className="text-emerald-500 font-bold mt-1">•</span>
+                    <span><strong>Peer Review:</strong> All papers undergo rigorous peer-review process</span>
+                  </div>
+                  <div className="flex items-start space-x-3">
+                    <span className="text-emerald-500 font-bold mt-1">•</span>
+                    <span><strong>Review Criteria:</strong> Evaluated based on technical quality, originality, relevance, and presentation</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Important Note */}
+              <div className="mt-6 bg-gradient-to-r from-sky-100 to-purple-100 rounded-xl p-4 border-l-4 border-sky-500">
+                <p className="text-sky-800 font-semibold text-center">
+                  📌 All submissions will be available through the conference's online submission system on the website
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
 
         {/* Enhanced Fees Flow Section */}
         <div className="text-center mb-8 mt-8 sm:mt-12 md:mt-20">
@@ -39,6 +144,30 @@ const RegistrationTable = () => {
             </div>
           </div>
         </div>
+         {/* Paper Format Download Section */}
+        <div className="mb-8 flex justify-center">
+          <a 
+            href="https://in.docworkspace.com/d/sIFKLybjpAcz298YG?lg=en-US&sa=601.1206&ps=1&fn=Paper%20format.docx"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group relative inline-flex items-center space-x-4 bg-gradient-to-r from-sky-500 to-purple-600 hover:from-sky-600 hover:to-purple-700 text-white font-bold py-4 px-8 rounded-2xl shadow-2xl hover:shadow-3xl transition-all duration-300 hover:-translate-y-1 overflow-hidden"
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
+            <div className="relative z-10 flex items-center space-x-4">
+              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm group-hover:scale-110 transition-transform duration-300">
+                <span className="text-2xl">📥</span>
+              </div>
+              <div className="text-left">
+                <div className="text-lg sm:text-xl font-bold">Download Paper Format Template</div>
+                <div className="text-xs sm:text-sm text-white/90">Microsoft Word (.docx)</div>
+              </div>
+              <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm group-hover:translate-x-1 transition-transform duration-300">
+                <span className="text-xl">→</span>
+              </div>
+            </div>
+          </a>
+        </div>
+
 
         {/* Enhanced Header Section */}
         <div className="text-center mb-8 sm:mb-12 relative pt-8">

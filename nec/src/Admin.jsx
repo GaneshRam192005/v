@@ -539,6 +539,10 @@ function Admin() {
               clearFilters={clearFilters}
               tracks={tracks}
               handleTrackChange={handleTrackChange}
+              refreshData={refreshData}
+              onDeleteSuccess={(deletedId) => {
+                setRegistrations(prev => prev.filter(reg => reg.id !== deletedId));
+              }}
             />
           )}
 

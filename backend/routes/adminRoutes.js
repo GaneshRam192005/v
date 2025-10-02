@@ -15,7 +15,8 @@ import {
   getAllAssignments,
   deleteAssignment,
   updateAssignment,
-  getRegistrationAnalytics
+  getRegistrationAnalytics,
+  deleteRegistration
 } from "../controllers/adminController.js";
 import {
   getSupportTickets,
@@ -37,6 +38,7 @@ router.get("/reviewers-with-assignments", authenticateToken, getReviewersWithAss
 router.delete("/delete-reviewer/:id", authenticateToken, deleteReviewer);
 router.get("/unassigned-papers", authenticateToken, getUnassignedPapers);
 router.get("/registrations-with-assignments", authenticateToken, getRegistrationsWithAssignments);
+router.delete("/registrations/:id", authenticateToken, deleteRegistration);
 router.get("/registration-analytics", authenticateToken, getRegistrationAnalytics);
 router.post("/send-status-email", authenticateToken, sendPaperStatusEmail);
 

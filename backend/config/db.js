@@ -3,8 +3,8 @@ import mysql from "mysql2";
 export const db = mysql.createConnection({
   host: "localhost",
   user: "root",
-  password: "Ismail@2006",
-  database: "mail5"
+  password: "ganesh",
+  database: "conferencedb5"
 });
 
 db.connect(err => {

@@ -387,6 +387,7 @@ export const getAssignedPapers = (req, res) => {
 
   const reviewerId = req.user.id;
 
+  // Show all papers assigned to this reviewer, including resubmissions
   const query = `
     SELECT
       r.id,
@@ -395,13 +396,14 @@ export const getAssignedPapers = (req, res) => {
       r.email,
       r.status,
       r.createdAt,
+      r.updatedAt,
       r.abstractBlob,
       pa.assignedAt,
       pr.status as reviewStatus,
       pr.comments,
       pr.reviewedAt
-    FROM registrations r
-    INNER JOIN paper_assignments pa ON r.id = pa.paperId
+    FROM paper_assignments pa
+    JOIN registrations r ON pa.paperId = r.id
     LEFT JOIN paper_reviews pr ON r.id = pr.paperId AND pr.reviewerId = ?
     WHERE pa.reviewerId = ?
     ORDER BY r.createdAt DESC
@@ -421,6 +423,7 @@ export const getAssignedPapers = (req, res) => {
       email: paper.email,
       status: paper.status,
       createdAt: paper.createdAt,
+      updatedAt: paper.updatedAt,
       abstractBlob: paper.abstractBlob ? Buffer.from(paper.abstractBlob).toString('base64') : null,
       assignedAt: paper.assignedAt,
       reviewStatus: paper.reviewStatus,
@@ -720,7 +723,7 @@ export const getUnassignedPapers = (req, res) => {
       email: paper.email,
       createdAt: paper.createdAt,
       abstractBlob: paper.abstractBlob ? Buffer.from(paper.abstractBlob).toString('base64') : null,
-      paperTracks: paper.paperTracks
+      track: paper.paperTracks
     }));
 
     res.json(processedResults);
@@ -832,6 +835,57 @@ export const getRegistrationAnalytics = (req, res) => {
       });
     });
   });
+};
+
+// Delete registration by ID (admin only)
+export const deleteRegistration = (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Access denied. Admin only.' });
+  }
+
+  const { id } = req.params;
+
+  if (!id) {
+    return res.status(400).json({ error: 'Registration ID is required' });
+  }
+
+  try {
+    // Delete related assignments first (foreign key constraints)
+    const deleteAssignmentsQuery = 'DELETE FROM paper_assignments WHERE paperId = ?';
+    db.query(deleteAssignmentsQuery, [id], (err) => {
+      if (err) {
+        console.error('DB error deleting assignments:', err);
+        return res.status(500).json({ error: 'Database error' });
+      }
+
+      // Delete related reviews
+      const deleteReviewsQuery = 'DELETE FROM paper_reviews WHERE paperId = ?';
+      db.query(deleteReviewsQuery, [id], (err) => {
+        if (err) {
+          console.error('DB error deleting reviews:', err);
+          return res.status(500).json({ error: 'Database error' });
+        }
+
+        // Delete the registration
+        const deleteRegistrationQuery = 'DELETE FROM registrations WHERE id = ?';
+        db.query(deleteRegistrationQuery, [id], (err, result) => {
+          if (err) {
+            console.error('DB error deleting registration:', err);
+            return res.status(500).json({ error: 'Database error' });
+          }
+
+          if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'Registration not found' });
+          }
+
+          res.json({ message: 'Registration deleted successfully', id });
+        });
+      });
+    });
+  } catch (error) {
+    console.error('Delete registration error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
 };
 
 export const seedAdmin = async () => {

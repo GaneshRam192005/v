@@ -252,21 +252,31 @@ function PaperStatus() {
         )
       : null;
 
-  // Determine if "Submit Another" should be enabled
+  // Find the latest paper that needs resubmission (minor or major revision)
+  const paperToResubmit = papers
+    .filter(paper => {
+      // Check both status and reviewStatus for minor or major revision
+      const statusCheck = paper.status === "accepted_with_minor_revision" || paper.status === "accepted_with_major_revision";
+      const reviewStatusCheck = paper.reviewStatus === "accepted_with_minor_revision" || paper.reviewStatus === "accepted_with_major_revision";
+      return statusCheck || reviewStatusCheck;
+    })
+    .reduce((latest, curr) => !latest || new Date(curr.createdAt) > new Date(latest.createdAt) ? curr : latest, null);
+
+  // Determine if "Submit Another" should be enabled based on latest submission only
   const canSubmitAnother =
     papers.length === 0 || // Allow first paper submission
-    (latestPaper &&
-      (latestPaper.status === "accepted_with_minor_revision" ||
-        latestPaper.status === "accepted_with_major_revision"));
+    (paperToResubmit && paperToResubmit.id === latestPaper?.id); // Only if latest paper needs resubmission
 
   // Helper to navigate to registration with reviewer info
   const handleSubmitAnother = () => {
     if (canSubmitAnother) {
-      const isResubmission = latestPaper && (latestPaper.status === "accepted_with_minor_revision" || latestPaper.status === "accepted_with_major_revision");
+      const paper = latestPaper;
+      const isResubmission = !!paper && (paper.status === "accepted_with_minor_revision" || paper.status === "accepted_with_major_revision" || paper.reviewStatus === "accepted_with_minor_revision" || paper.reviewStatus === "accepted_with_major_revision");
       navigate("/registration", {
         state: {
-          paper: latestPaper,
-          isResubmission: isResubmission
+          paper: paper,
+          isResubmission: isResubmission,
+          assignedReviewerId: paper?.assignedReviewerId
         },
       });
     } else {

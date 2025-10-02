@@ -22,6 +22,7 @@ export const Registration = () => {
   // Get paper and isResubmission flag from navigation state
   const paper = location.state?.paper || null;
   const isResubmission = location.state?.isResubmission || false;
+  const assignedReviewerId = location.state?.assignedReviewerId || null;
 
   useEffect(() => {
     // Check if token is present in URL (from Google OAuth)
@@ -47,7 +48,7 @@ export const Registration = () => {
   country: "",
   state: "",
   city: "",
-  assignedReviewerName: isResubmission && paper ? paper.assignedReviewerName : null, // store assignedReviewerName only if resubmission
+  assignedReviewerId: assignedReviewerId, // store assignedReviewerId for resubmission
 });
 
 
@@ -93,7 +94,7 @@ export const Registration = () => {
         country: paper.country || "",
         state: paper.state || "",
         city: paper.city || "",
-        assignedReviewerName: paper.assignedReviewerName || null,
+        assignedReviewerId: assignedReviewerId || paper.assignedReviewerId || null,
       }));
       // Set selectedCountryIso2 if country is prefilled
       if (paper.country) {
@@ -103,7 +104,7 @@ export const Registration = () => {
         }
       }
     }
-  }, [isResubmission, paper, countries]);
+  }, [isResubmission, paper, countries, assignedReviewerId]);
 
   const typeOptions = [
     { value: "ug_student", label: "UG Student" },
@@ -340,7 +341,7 @@ export const Registration = () => {
     Object.entries(formData).forEach(([key, value]) => {
       if (key === "abstract" && value) form.append("abstract", value);
       else if (key === "authors") form.append("authors", JSON.stringify(value));
-      else if (key === "assignedReviewerName" && value) form.append("assignedReviewerName", value);
+      else if (key === "assignedReviewerId" && value) form.append("assignedReviewerId", value);
       else form.append(key, value);
     });
 

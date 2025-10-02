@@ -106,7 +106,7 @@ function PasswordChange() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
-      <main className="flex-grow py-8 px-4">
+      <main className="flex-grow py-28 px-4">
         <div className="max-w-md mx-auto bg-white rounded-lg shadow-md p-6">
           <h2 className="text-2xl font-bold text-center mb-6 text-blue-800">
             Change Password Required

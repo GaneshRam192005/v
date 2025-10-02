@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "./AuthContext";
+import Header from "./Header";
 
 const API_BASE_URL = "http://localhost:8080/api/admin";
 
@@ -13,7 +14,7 @@ function ReviewerDashboard() {
   const [status, setStatus] = useState('');
   const [comments, setComments] = useState('');
   const [updating, setUpdating] = useState(false);
-  const [showAbstract, setShowAbstract] = useState(null);
+
 
   useEffect(() => {
     if (!user || user.role !== 'reviewer') {
@@ -173,32 +174,7 @@ function ReviewerDashboard() {
     window.URL.revokeObjectURL(url);
   };
 
-  const isPDF = (base64Data) => {
-    if (!base64Data) return false;
-    try {
-      const cleanedBase64 = base64Data.replace(/\s/g, '');
-      const byteCharacters = atob(cleanedBase64);
-      const byteArray = new Uint8Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteArray[i] = byteCharacters.charCodeAt(i);
-      }
-      return byteArray.length > 4 &&
-             byteArray[0] === 0x25 && byteArray[1] === 0x50 &&
-             byteArray[2] === 0x44 && byteArray[3] === 0x46;
-    } catch (e) {
-      return false;
-    }
-  };
 
-  const decodeAbstract = (base64Abstract) => {
-    if (!base64Abstract) return null;
-    try {
-      return atob(base64Abstract);
-    } catch (e) {
-      console.error('Error decoding abstract:', e);
-      return 'Error loading abstract content';
-    }
-  };
 
   if (loading) {
     return (
@@ -213,21 +189,17 @@ function ReviewerDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <Header/>
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
+          <div className="flex justify-between items-center py-29">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Reviewer Dashboard</h1>
               <p className="text-gray-600">Welcome, {user?.name}</p>
             </div>
             <div className="flex items-center space-x-4">
               <span className="text-sm text-gray-500">Track: {user?.track}</span>
-              <button
-                onClick={logout}
-                className="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700"
-              >
-                Logout
-              </button>
+              
             </div>
           </div>
         </div>
@@ -278,38 +250,28 @@ function ReviewerDashboard() {
                 </div>
 
                 {/* Abstract Display Section */}
-                {paper.abstractBlob && (
+                {(paper.abstractBlob || (paper.updatedAt && new Date(paper.updatedAt) > new Date(paper.assignedAt))) && (
                   <div className="mb-4">
                     <div className="flex justify-between items-center mb-2">
-                      <h4 className="text-sm font-semibold text-gray-800">Abstract</h4>
-                      {isPDF(paper.abstractBlob) ? (
+                      <h4 className="text-sm font-semibold text-gray-800">
+                        Abstract
+                        {paper.updatedAt && new Date(paper.updatedAt) > new Date(paper.assignedAt) && (
+                          <span className="ml-2 px-2 py-1 bg-orange-100 text-orange-800 text-xs rounded-full">Resubmitted</span>
+                        )}
+                      </h4>
+                      {paper.abstractBlob && (
                         <button
                           onClick={() => downloadAbstract(paper.abstractBlob, paper.paperTitle)}
                           className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-md shadow-sm transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                          aria-label={`Download abstract for ${paper.paperTitle}`}
                         >
                           <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                           </svg>
                           Download Abstract
                         </button>
-                      ) : (
-                        <button
-                          onClick={() => setShowAbstract(showAbstract === paper.id ? null : paper.id)}
-                          className="text-blue-600 hover:text-blue-800 text-sm font-medium"
-                        >
-                          {showAbstract === paper.id ? 'Hide Abstract' : 'Show Abstract'}
-                        </button>
                       )}
                     </div>
-                    {showAbstract === paper.id && !isPDF(paper.abstractBlob) && (
-                      <div className="p-4 bg-gray-50 rounded-md border">
-                        <div className="prose prose-sm max-w-none">
-                          <div style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px', lineHeight: '1.6' }}>
-                            {decodeAbstract(paper.abstractBlob)}
-                          </div>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
 

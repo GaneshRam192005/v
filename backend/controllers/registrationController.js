@@ -5,7 +5,7 @@ import { assignReviewerDirect } from "./adminController.js";
 
 export const registerPaper = async (req, res) => {
   const userId = req.user.id;
-  const { paperTitle, authors, tracks, country, state, city, assignedReviewerName } = req.body;
+  const { paperTitle, authors, tracks, country, state, city, assignedReviewerId } = req.body;
   const authorsArr = JSON.parse(authors);
 
   if (!req.file) {
@@ -32,36 +32,70 @@ export const registerPaper = async (req, res) => {
 
   const abstractFile = req.file.buffer;
 
+  // Check if registration already exists for this user and paper title
+  const checkExistingQuery = 'SELECT id FROM registrations WHERE userId = ? AND paperTitle = ? ORDER BY createdAt DESC LIMIT 1';
+
+  db.query(checkExistingQuery, [userId, paperTitle], (err, existingResults) => {
+    if (err) {
+      console.error("DB error checking existing registration:", err);
+      return res.status(500).json({ error: "Database error" });
+    }
+
+    if (existingResults.length > 0) {
+      // Update existing registration record (resubmission)
+      const existingId = existingResults[0].id;
+      const updateQuery = `
+        UPDATE registrations
+        SET authors = ?, abstractBlob = ?, tracks = ?, country = ?, state = ?, city = ?, updatedAt = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `;
+      db.query(updateQuery, [JSON.stringify(authorsArr), abstractFile, tracks, country, state, city, existingId], async (updateErr, updateResult) => {
+        if (updateErr) {
+          console.error("DB error updating registration:", updateErr);
+          return res.status(500).json({ error: "Database error" });
+        }
+
+        // No need to reassign reviewer, keep existing assignment
+
+        try {
+          // Send email to all authors
+          await Promise.all(
+            authorsArr.map(author =>
+              sendApplyConfirmationEmail(author.email, author.name, userId, existingId, paperTitle, authorsArr)
+            )
+          );
+          res.status(200).json({
+            message: "Resubmission updated successfully",
+            id: existingId
+          });
+        } catch (emailError) {
+          console.error("Email error:", emailError);
+          // Don't fail the update if email fails - just log it
+          res.status(200).json({
+            message: "Resubmission updated but email notification failed",
+            id: existingId,
+            emailError: emailError.message
+          });
+        }
+      });
+    } else {
+      // Insert new registration record
       saveRegistration(
-        { userId, paperTitle, authors: authorsArr, abstract: abstractFile, tracks, country, state, city, assignedReviewerName },
-        async (err, result) => {
-          if (err) {
-            console.error("DB Insert error:", err);
+        { userId, paperTitle, authors: authorsArr, abstract: abstractFile, tracks, country, state, city },
+        async (saveErr, saveResult) => {
+          if (saveErr) {
+            console.error("DB Insert error:", saveErr);
             return res.status(500).json({ error: "Database error" });
           }
 
-          const paperId = result.insertId;
+          const paperId = saveResult.insertId;
 
-          // Assign reviewer if assignedReviewerName is provided
-          if (assignedReviewerName) {
+          // Assign reviewer if assignedReviewerId is provided
+          if (assignedReviewerId) {
             try {
-              // Find reviewerId by name
-              const reviewerSql = "SELECT id FROM reviewers WHERE name = ?";
-              db.query(reviewerSql, [assignedReviewerName], async (reviewerErr, reviewerResults) => {
-                if (reviewerErr) {
-                  console.error("Error finding reviewer:", reviewerErr);
-                  // Continue without failing registration
-                } else if (reviewerResults.length > 0) {
-                  const reviewerId = reviewerResults[0].id;
-                  // Assign reviewer
-                  await assignReviewerDirect(paperId, reviewerId);
-                } else {
-                  console.error("Reviewer not found:", assignedReviewerName);
-                }
-              });
+              await assignReviewerDirect(paperId, assignedReviewerId);
             } catch (assignErr) {
               console.error("Error assigning reviewer:", assignErr);
-              // Continue without failing registration
             }
           }
 
@@ -87,11 +121,23 @@ export const registerPaper = async (req, res) => {
           }
         }
       );
+    }
+  });
 };
 
 export const getAllRegistrations = async (req, res) => {
   try {
-    const sql = "SELECT id, userId, paperTitle, authors, email, createdAt, abstractBlob, tracks, country, state, city, assignedReviewerName, reviewStatus, comments, reviewedAt FROM registrations ORDER BY createdAt DESC";
+    // Select latest registration per userId and paperTitle to avoid duplicates on resubmission
+    const sql = `
+      SELECT r1.*
+      FROM registrations r1
+      INNER JOIN (
+        SELECT userId, paperTitle, MAX(updatedAt) as maxUpdatedAt
+        FROM registrations
+        GROUP BY userId, paperTitle
+      ) r2 ON r1.userId = r2.userId AND r1.paperTitle = r2.paperTitle AND r1.updatedAt = r2.maxUpdatedAt
+      ORDER BY r1.createdAt DESC
+    `;
     db.query(sql, (err, results) => {
       if (err) {
         console.error("DB Query error:", err);

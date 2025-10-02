@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 const SEND_STATUS_EMAIL_URL = "http://localhost:8080/api/admin/send-status-email";
 
-function ViewRegistrations({ registrations, registrationFilters, handleFilterChange, clearFilters, tracks, handleTrackChange }) {
+function ViewRegistrations({ registrations, registrationFilters, handleFilterChange, clearFilters, tracks, handleTrackChange, refreshData, onDeleteSuccess }) {
   const [sendingEmail, setSendingEmail] = useState(null);
 
   const filteredRegistrations = registrations.filter(registration => {
@@ -116,6 +116,40 @@ function ViewRegistrations({ registrations, registrationFilters, handleFilterCha
       alert('Error sending status emails');
     } finally {
       setSendingEmail(null);
+    }
+  };
+
+  const handleDeleteRegistration = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this registration? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`http://localhost:8080/api/admin/registrations/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert('Registration deleted successfully');
+        // Immediately remove from local state
+        if (typeof onDeleteSuccess === 'function') {
+          onDeleteSuccess(id);
+        }
+        // Also refresh data to ensure consistency
+        if (typeof refreshData === 'function') {
+          refreshData();
+        }
+      } else {
+        alert(data.error || 'Failed to delete registration');
+      }
+    } catch (err) {
+      console.error('Error deleting registration:', err);
+      alert('Error deleting registration');
     }
   };
 
@@ -285,6 +319,12 @@ function ViewRegistrations({ registrations, registrationFilters, handleFilterCha
                         }`}
                       >
                         {sendingEmail === reg.id ? 'Sending...' : 'Send Status Email'}
+                      </button>
+                      <button
+                        onClick={() => handleDeleteRegistration(reg.id)}
+                        className="ml-2 inline-flex items-center px-4 py-2 text-sm font-medium rounded-md shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 bg-red-600 hover:bg-red-700 text-white"
+                      >
+                        Delete
                       </button>
                     </td>
                   </tr>

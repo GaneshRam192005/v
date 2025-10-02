@@ -19,6 +19,8 @@ import { AuthProvider } from './AuthContext.jsx'
 import ReviewerDashboard from './ReviewerDashboard.jsx'
 import PaperStatus from './PaperStatus.jsx'
 import  RegistrationTable from './Fees.jsx'
+import ProtectedFees from './ProtectedFees.jsx'
+
 
 // Root component that includes ScrollToTop
 function Root() {
@@ -61,7 +63,7 @@ const router = createBrowserRouter(
         { path: 'reviewer-dashboard', element: <ReviewerDashboard /> },
         { path: 'paper-status', element: <PaperStatus /> },
         { path: 'change-password', element: <PasswordChange /> },
-        { path: 'fees', element: <RegistrationTable /> }
+        { path: 'fees', element: <ProtectedFees /> }
       ]
     }
   ],

@@ -10,6 +10,7 @@ import registrationRoutes from "./routes/registrationRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import { seedAdmin } from "./controllers/adminController.js";
+import { apiRateLimiter } from "./middleware/auth.js";
 
 // Passport and session setup
 import passport from "passport";
@@ -24,7 +25,7 @@ app.use(cors({
 	origin: "http://localhost:5173", // adjust to your frontend URL
 	credentials: true
 }));
-app.use(express.json());
+app.use(express.json({ limit: '10mb' })); // Limit request size to 10MB for bandwidth management
 app.use("/uploads", express.static("uploads"));
 
 // Session middleware
@@ -75,6 +76,9 @@ registrationModel(db);
 userModel(db);
 
 seedAdmin();
+
+// Apply rate limiting to all API routes
+app.use('/api', apiRateLimiter);
 
 // API routes
 app.use("/api/auth", authRoutes);

@@ -38,7 +38,7 @@ export const signup = async (req, res) => {
         }
 
         // Generate JWT
-        const token = jwt.sign({ id: result.insertId, email, role: userRole }, JWT_SECRET, { expiresIn: '24h' });
+        const token = jwt.sign({ id: result.insertId, name, email, role: userRole }, JWT_SECRET, { expiresIn: '24h' });
 
         res.status(201).json({
           message: 'User created successfully',
@@ -61,7 +61,7 @@ export const login = async (req, res) => {
   }
 
   try {
-    const query = 'SELECT id, name, email, password, role, isFirstLogin FROM users WHERE email = ?';
+    const query = 'SELECT id, name, email, password, role, track, isFirstLogin FROM users WHERE email = ?';
     db.query(query, [email], async (err, results) => {
       if (err) {
         console.error('DB error:', err);
@@ -80,7 +80,7 @@ export const login = async (req, res) => {
         return res.status(400).json({ error: 'Invalid credentials' });
       }
 
-      const token = jwt.sign({ id: user.id, email: user.email, role: user.role, isFirstLogin: user.isFirstLogin }, JWT_SECRET, { expiresIn: '24h' });
+      const token = jwt.sign({ id: user.id, name: user.name, email: user.email, role: user.role, track: user.track, isFirstLogin: user.isFirstLogin }, JWT_SECRET, { expiresIn: '24h' });
 
       const responseUser = {
         id: user.id,
@@ -157,11 +157,12 @@ export const changePassword = async (req, res) => {
         }
 
         // Generate new token with updated isFirstLogin
-        const newToken = jwt.sign({ 
-          id: req.user.id, 
-          email: req.user.email, 
-          role: req.user.role, 
-          isFirstLogin: false 
+        const newToken = jwt.sign({
+          id: req.user.id,
+          name: req.user.name,
+          email: req.user.email,
+          role: req.user.role,
+          isFirstLogin: false
         }, JWT_SECRET, { expiresIn: '24h' });
 
         res.json({ 
